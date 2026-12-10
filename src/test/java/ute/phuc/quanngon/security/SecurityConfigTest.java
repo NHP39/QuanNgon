@@ -53,6 +53,7 @@ class SecurityConfigTest {
 
     @Test
     void publicCatalogAllowsAnonymousRequests() throws Exception {
+        // Kiểm tra khách chưa đăng nhập được truy cập danh sách quán và danh mục công khai.
         mvc.perform(get("/api/eateries")).andExpect(status().isOk());
         mvc.perform(get("/api/categories")).andExpect(status().isOk());
     }
@@ -60,6 +61,7 @@ class SecurityConfigTest {
     @ParameterizedTest
     @ValueSource(strings = {"USER", "ADMIN"})
     void memberEndpointsAllowBothRoles(String role) throws Exception {
+        // Kiểm tra cả USER và ADMIN đều dùng được các API dành cho thành viên.
         for (MockHttpServletRequestBuilder request : memberRequests()) {
             mvc.perform(request.with(user("member").roles(role))).andExpect(status().isOk());
         }
@@ -67,6 +69,7 @@ class SecurityConfigTest {
 
     @Test
     void memberEndpointsRejectAnonymousRequests() throws Exception {
+        // Kiểm tra API riêng trả 401 khi người gọi chưa đăng nhập.
         for (MockHttpServletRequestBuilder request : memberRequests()) {
             mvc.perform(request).andExpect(status().isUnauthorized());
         }
@@ -74,6 +77,7 @@ class SecurityConfigTest {
 
     @Test
     void unsupportedRoleCannotAccessMemberEndpoints() throws Exception {
+        // Kiểm tra quyền không được hỗ trợ bị từ chối truy cập API thành viên.
         for (MockHttpServletRequestBuilder request : memberRequests()) {
             mvc.perform(request.with(user("unsupported").roles("OTHER")))
                     .andExpect(status().isForbidden());
@@ -83,6 +87,7 @@ class SecurityConfigTest {
     @ParameterizedTest
     @ValueSource(strings = {"USER", "OTHER"})
     void nonAdminCannotReadOrModifyAdminEateries(String role) throws Exception {
+        // Kiểm tra tài khoản không có quyền ADMIN không thể xem hoặc duyệt quán.
         mvc.perform(get("/api/admin/eateries").with(user("member").roles(role)))
                 .andExpect(status().isForbidden());
         mvc.perform(patch("/api/admin/eateries/1/status").with(user("member").roles(role)))
@@ -91,12 +96,14 @@ class SecurityConfigTest {
 
     @Test
     void anonymousCannotReadOrModifyAdminEateries() throws Exception {
+        // Kiểm tra khách chưa đăng nhập không thể truy cập chức năng quản lý quán.
         mvc.perform(get("/api/admin/eateries")).andExpect(status().isUnauthorized());
         mvc.perform(patch("/api/admin/eateries/1/status")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void adminCanReadAndModifyAdminEateries() throws Exception {
+        // Kiểm tra ADMIN được xem và thay đổi trạng thái quán qua API quản trị.
         mvc.perform(get("/api/admin/eateries").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
         mvc.perform(patch("/api/admin/eateries/1/status").with(user("admin").roles("ADMIN")))
@@ -135,7 +142,6 @@ class SecurityConfigTest {
         }
     }
 
-    // Isolate authorization from the database, uploads and unfinished API implementations.
     @RestController
     static class TestEndpoints {
         @RequestMapping({
